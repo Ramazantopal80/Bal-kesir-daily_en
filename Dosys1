@@ -1,0 +1,14 @@
+{
+  "name": "Balıkesir Daily EN",
+  "short_name": "Balıkesir EN",
+  "description": "Balıkesir ve 20 ilçesi için başlangıç seviyesi (A1-A2) günlük İngilizce haber akışı.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0d9488",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
