@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Balıkesir EN" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Balıkesir Daily EN — Günlük İngilizce Yerel Haberler</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #eef2f7;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .word-highlight {
+      background-color: #fef3c7;
+      color: #92400e;
+      border-bottom: 2px solid #f59e0b;
+      padding: 0 3px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .word-highlight:hover {
+      background-color: #fde68a;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(13, 148, 136, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+    }
+    .vocab-flash {
+      animation: pulseRing 0.9s ease-out;
+      border-color: #0d9488 !important;
+      background-color: #f0fdfa !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="app-shell" class="max-w-xl mx-auto min-h-screen bg-slate-50 shadow-xl flex flex-col relative border-x border-slate-200/80">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 pt-3.5 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-teal-600 text-white font-bold text-sm shrink-0">B10</span>
+            <div class="min-w-0">
+              <h1 class="text-base font-extrabold tracking-tight text-slate-900 truncate">Balıkesir Daily EN</h1>
+              <p id="header-date-line" class="text-[11px] font-medium text-slate-500">4 Aralık 2026 · Başlangıç (A1–A2)</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-action="toggle-tts-rate"
+            id="tts-rate-btn"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition"
+            title="Sesli okuma hızını değiştir"
+          >
+            <i data-lucide="gauge" class="w-3.5 h-3.5 text-teal-600"></i>
+            <span id="tts-rate-label">0.75x</span>
+          </button>
+          <button
+            type="button"
+            data-action="open-favorite-modal"
+            id="fav-district-btn"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition max-w-[130px]"
+          >
+            <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-500 shrink-0"></i>
+            <span id="fav-district-label" class="truncate">Favori İlçe</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- District Filter Bar (only visible on Feed tab) -->
+      <div id="district-filter-wrap" class="mt-3 -mx-4 px-4 overflow-x-auto no-scrollbar">
+        <div id="district-pills" class="flex items-center gap-1.5 w-max pb-0.5"></div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="flex-1 px-4 py-4 pb-24 space-y-4"></main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-xl z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-2">
+      <div class="grid grid-cols-3 gap-1">
+        <button type="button" data-action="switch-tab" data-tab="feed" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="newspaper" class="w-5 h-5 mb-0.5"></i>
+          <span>Haberler</span>
+        </button>
+        <button type="button" data-action="switch-tab" data-tab="vocab" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold transition">
+          <div class="relative">
+            <i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i>
+            <span id="saved-count-badge" class="hidden absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-teal-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </div>
+          <span>Kelimelerim</span>
+        </button>
+        <button type="button" data-action="switch-tab" data-tab="architecture" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="layers" class="w-5 h-5 mb-0.5"></i>
+          <span>Mimari</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Favorite District Modal -->
+    <div id="favorite-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[82vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Favori İlçeni Seç (20 İlçe)</h2>
+            <p class="text-xs text-slate-500">Seçtiğin ilçe akışın başında hızlı erişime eklenir.</p>
+          </div>
+          <button type="button" data-action="close-favorite-modal" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="favorite-modal-grid" class="p-4 overflow-y-auto grid grid-cols-2 gap-2"></div>
+        <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+          <button type="button" data-action="clear-favorite" class="text-xs font-semibold text-slate-600 hover:text-rose-600 px-2 py-1.5">
+            Favoriyi Kaldır
+          </button>
+          <button type="button" data-action="close-favorite-modal" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition">
+            Tamam
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Page Toast -->
+    <div id="toast-container" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-xs px-4 flex justify-center">
+      <div id="toast-box" class="hidden bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-lg text-center"></div>
+    </div>
+  </div>
+
+  <script>
+    const DISTRICTS = [
+      'Altıeylül', 'Ayvalık', 'Balya', 'Bandırma', 'Bigadiç',
+      'Burhaniye', 'Dursunbey', 'Edremit', 'Erdek', 'Gömeç',
+      'Gönen', 'Havran', 'İvrindi', 'Karesi', 'Kepsut',
+      'Manyas', 'Marmara', 'Savaştepe', 'Sındırgı', 'Susurluk'
+    ];
+
+    let NEWS_ITEMS = [
+    {
+        "id": "n20261204-1",
+        "district": "Ayvalık",
+        "category": "Eğitim",
+        "level": "A1",
+        "date": "4 Aralık 2026",
+        "titleEn": "New Primary School Planned for Altınova in Ayvalık",
+        "bodyEn": "Ayvalık will build a new primary school in Altınova. The school will have twenty-four bright classrooms for children. The official tender will take place on December 28.",
+        "summaryTr": "Balıkesir'in Ayvalık ilçesine bağlı Altınova mahallesinde yapılacak 24 derslikli 14 Eylül İlkokulu için ihale ilanı yayımlandı; ihale 28 Aralık'ta gerçekleşecek.",
+        "sourceName": "Habertürk Yerel Haberler",
+        "sourceUrl": "https://yerel-haberler.haberturk.com/balikesir-haberleri/altinovaya-24-derslikli-yeni-ilkokul-yapilacak-119540766",
+        "vocab": [
+            {
+                "id": "v101",
+                "word": "build",
+                "match": "build",
+                "pos": "fiil",
+                "tr": "inşa etmek"
+            },
+            {
+                "id": "v102",
+                "word": "primary school",
+                "match": "primary school",
+                "pos": "isim",
+                "tr": "ilkokul"
+            },
+            {
+                "id": "v103",
+                "word": "classroom",
+                "match": "classrooms",
+                "pos": "isim",
+                "tr": "sınıf / derslik"
+            },
+            {
+                "id": "v104",
+                "word": "tender",
+                "match": "tender",
+                "pos": "isim",
+                "tr": "ihale"
+            }
+        ]
+    },
+    {
+        "id": "n20261204-2",
+        "district": "Ayvalık",
+        "category": "Yaşam",
+        "level": "A2",
+        "date": "4 Aralık 2026",
+        "titleEn": "71-Year-Old Pharmacist Returns to University in Ayvalık",
+        "bodyEn": "Ethem Öztolan worked as a pharmacist in Ayvalık for 48 years. Now he is 71 years old and studies sociology at university. He says learning has no age limit and wants to study philosophy next.",
+        "summaryTr": "Ayvalık'ta 48 yıl eczacılık yapan 71 yaşındaki Ethem Öztolan üniversite sıralarına dönerek Sosyoloji okumaya başladı; sıradaki hedefinin Felsefe olduğunu söylüyor.",
+        "sourceName": "Habertürk Yerel Haberler",
+        "sourceUrl": "https://yerel-haberler.haberturk.com/balikesir-haberleri/eczanesini-kapatti-universiteye-dondu-71-yasindaki-engelli-eczacinin-yeni-hedefi-felsefe-119540772",
+        "vocab": [
+            {
+                "id": "v105",
+                "word": "pharmacist",
+                "match": "pharmacist",
+                "pos": "isim",
+                "tr": "eczacı"
+            },
+            {
+                "id": "v106",
+                "word": "study",
+                "match": "studies",
+                "pos": "fiil",
+                "tr": "okumak / ders çalışmak"
+            },
+            {
+                "id": "v107",
+                "word": "age",
+                "match": "age",
+                "pos": "isim",
+                "tr": "yaş"
+            },
+            {
+                "id": "v108",
+                "word": "philosophy",
+                "match": "philosophy",
+                "pos": "isim",
+                "tr": "felsefe"
+            }
+        ]
+    },
+    {
+        "id": "n20261204-3",
+        "district": "Altıeylül",
+        "category": "Üniversite & Sağlık",
+        "level": "A2",
+        "date": "4 Aralık 2026",
+        "titleEn": "Balıkesir University Starts Free Counseling Service",
+        "bodyEn": "Balıkesir University started a new mental health service today. Psychologists now work at Çağış and NEF campuses. Students and staff can book private appointments online.",
+        "summaryTr": "Balıkesir Üniversitesi Çağış ve NEF kampüslerinde öğrenciler ile personel için klinik psikolog eşliğinde psikolojik danışmanlık ve ruh sağlığı hizmeti başladı.",
+        "sourceName": "Balıkesir Üniversitesi",
+        "sourceUrl": "https://sks.balikesir.edu.tr/duyurular/psikolojik-danismanlik-ve-ruh-sagligi-hizmeti-basladi-202612041001",
+        "vocab": [
+            {
+                "id": "v109",
+                "word": "health",
+                "match": "health",
+                "pos": "isim",
+                "tr": "sağlık"
+            },
+            {
+                "id": "v110",
+                "word": "campus",
+                "match": "campuses",
+                "pos": "isim",
+                "tr": "kampüs / yerleşke"
+            },
+            {
+                "id": "v111",
+                "word": "appointment",
+                "match": "appointments",
+                "pos": "isim",
+                "tr": "randevu"
+            },
+            {
+                "id": "v112",
+                "word": "private",
+                "match": "private",
+                "pos": "sıfat",
+                "tr": "gizli / özel"
+            }
+        ]
+    },
+    {
+        "id": "n20261204-4",
+        "district": "Bandırma",
+        "category": "Eğitim",
+        "level": "A1",
+        "date": "4 Aralık 2026",
+        "titleEn": "Bandırma Students Visit Local Gendarmerie",
+        "bodyEn": "Fourth-grade students from Bandırma Fatih Primary School took a trip today. They visited the local gendarmerie with their teacher. The children learned how officers protect the town.",
+        "summaryTr": "Bandırma Fatih İlkokulu 4/B sınıfı öğrencileri öğretmenleri eşliğinde Bandırma İlçe Jandarma Komutanlığı ve Bandırma Şehitliği'ni ziyaret ederek görevler hakkında bilgi aldı.",
+        "sourceName": "Habertürk Yerel Haberler",
+        "sourceUrl": "https://yerel-haberler.haberturk.com/balikesir-haberleri/bandirmada-ogrencilerinden-jandarma-ve-sehitlige-anlamli-ziaret-119540768",
+        "vocab": [
+            {
+                "id": "v113",
+                "word": "trip",
+                "match": "trip",
+                "pos": "isim",
+                "tr": "gezi"
+            },
+            {
+                "id": "v114",
+                "word": "visit",
+                "match": "visited",
+                "pos": "fiil",
+                "tr": "ziyaret etmek"
+            },
+            {
+                "id": "v115",
+                "word": "officer",
+                "match": "officers",
+                "pos": "isim",
+                "tr": "görevli / subay"
+            },
+            {
+                "id": "v116",
+                "word": "protect",
+                "match": "protect",
+                "pos": "fiil",
+                "tr": "korumak"
+            }
+        ]
+    },
+    {
+        "id": "n20261204-5",
+        "district": "Edremit",
+        "category": "Doğa & Tarım",
+        "level": "A2",
+        "date": "3 Aralık 2026",
+        "titleEn": "White Snow Covers Kazdağları Mountains",
+        "bodyEn": "Fresh snow covers the roads of Kazdağları between Balıkesir and Çanakkale. Police ask drivers to carry tire chains for safety. In the same region, beekeepers received 100 new beehives.",
+        "summaryTr": "Kazdağları beyaza büründü ve sürücülere zincir uyarısı yapıldı. Ayrıca FAO Türkiye, Kazdağları'ndaki arıcılara 100 adet arı kovanı hibe etti.",
+        "sourceName": "Banses Gazetesi",
+        "sourceUrl": "https://www.bansesgazetesi.com/balikesir/edremitte-kaza-yapan-arac-alev-aldi-yarali-surucu-itfaiye-ekiplerince-kurtarildi/",
+        "vocab": [
+            {
+                "id": "v117",
+                "word": "snow",
+                "match": "snow",
+                "pos": "isim",
+                "tr": "kar"
+            },
+            {
+                "id": "v118",
+                "word": "driver",
+                "match": "drivers",
+                "pos": "isim",
+                "tr": "sürücü"
+            },
+            {
+                "id": "v119",
+                "word": "carry",
+                "match": "carry",
+                "pos": "fiil",
+                "tr": "taşımak"
+            },
+            {
+                "id": "v120",
+                "word": "beehive",
+                "match": "beehives",
+                "pos": "isim",
+                "tr": "arı kovanı"
+            }
+        ]
+    },
+    {
+        "id": "n20261204-6",
+        "district": "Burhaniye",
+        "category": "Altyapı",
+        "level": "A1",
+        "date": "1 Aralık 2026",
+        "titleEn": "Teams Repair Water Lines in Burhaniye",
+        "bodyEn": "Heavy rain caused problems in some streets of Burhaniye. City teams started fast repair work at seven points. They want to make the roads and pipes strong for winter.",
+        "summaryTr": "Burhaniye'de yağışların ardından oluşan kanalizasyon hattı göçüklerine karşı 7 ayrı noktada eş zamanlı onarım ve altyapı çalışmaları başlatıldı.",
+        "sourceName": "Balıkesir Büyükşehir Belediyesi",
+        "sourceUrl": "https://balikesir.bel.tr/haberler",
+        "vocab": [
+            {
+                "id": "v121",
+                "word": "heavy rain",
+                "match": "Heavy rain",
+                "pos": "isim",
+                "tr": "şiddetli yağmur"
+            },
+            {
+                "id": "v122",
+                "word": "repair",
+                "match": "repair",
+                "pos": "isim / fiil",
+                "tr": "onarım"
+            },
+            {
+                "id": "v123",
+                "word": "pipe",
+                "match": "pipes",
+                "pos": "isim",
+                "tr": "boru / hat"
+            },
+            {
+                "id": "v124",
+                "word": "winter",
+                "match": "winter",
+                "pos": "isim",
+                "tr": "kış"
+            }
+        ]
+    },
+    {
+        "id": "n20261204-7",
+        "district": "Gönen",
+        "category": "Altyapı",
+        "level": "A2",
+        "date": "30 Kasım 2026",
+        "titleEn": "Clean Drinking Water Project Almost Ready in Gönen",
+        "bodyEn": "BASKİ is finishing a big water project in Gönen. For many years, people needed a better drinking water line. Soon, homes in Gönen will have clean and steady water.",
+        "summaryTr": "BASKİ, Gönen'de uzun yıllardır yaşanan içme suyu sorununa kalıcı çözüm getirecek altyapı yatırımında sona yaklaştı.",
+        "sourceName": "Balıkesir Büyükşehir Belediyesi",
+        "sourceUrl": "https://balikesir.bel.tr/haberler",
+        "vocab": [
+            {
+                "id": "v125",
+                "word": "finish",
+                "match": "finishing",
+                "pos": "fiil",
+                "tr": "tamamlamak"
+            },
+            {
+                "id": "v126",
+                "word": "drinking water",
+                "match": "drinking water",
+                "pos": "isim",
+                "tr": "içme suyu"
+            },
+            {
+                "id": "v127",
+                "word": "soon",
+                "match": "Soon",
+                "pos": "zarf",
+                "tr": "yakında"
+            },
+            {
+                "id": "v128",
+                "word": "clean",
+                "match": "clean",
+                "pos": "sıfat",
+                "tr": "temiz"
+            }
+        ]
+    },
+    {
+        "id": "n20261204-8",
+        "district": "Karesi",
+        "category": "Tarih & Kültür",
+        "level": "A2",
+        "date": "27 Kasım 2026",
+        "titleEn": "Historic Oğul Paşa Tomb Opens After Restoration",
+        "bodyEn": "Workers finished the careful repair of the Oğul Paşa Tomb. This historic place is from the 14th century. Now visitors can walk in the clean garden and see local history.",
+        "summaryTr": "Restorasyon ve çevre düzenlemesi tamamlanan 14. yüzyıl mirası Oğul Paşa Türbesi yeniden ziyarete açıldı.",
+        "sourceName": "Balıkesir Büyükşehir Belediyesi",
+        "sourceUrl": "https://balikesir.bel.tr/haberler",
+        "vocab": [
+            {
+                "id": "v129",
+                "word": "historic",
+                "match": "historic",
+                "pos": "sıfat",
+                "tr": "tarihi"
+            },
+            {
+                "id": "v130",
+                "word": "century",
+                "match": "century",
+                "pos": "isim",
+                "tr": "yüzyıl"
+            },
+            {
+                "id": "v131",
+                "word": "visitor",
+                "match": "visitors",
+                "pos": "isim",
+                "tr": "ziyaretçi"
+            },
+            {
+                "id": "v132",
+                "word": "garden",
+                "match": "garden",
+                "pos": "isim",
+                "tr": "bahçe"
+            }
+        ]
+    }
+];
+
+    let ALL_VOCAB = NEWS_ITEMS.flatMap((item) =>
+      item.vocab.map((v) => ({
+        ...v,
+        newsId: item.id,
+        district: item.district,
+        level: item.level
+      }))
+    );
+
+    const STORAGE_KEY = 'balikesir_daily_en_v1';
+
+    function loadStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return {};
+        return JSON.parse(raw) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          favoriteDistrict: state.favoriteDistrict,
+          savedWordIds: Array.from(state.savedWordIds),
+          learnedWordIds: Array.from(state.learnedWordIds),
+          ttsRate: state.ttsRate
+        }));
+      } catch (e) {
+        // Storage unavailable in restricted context
+      }
+    }
+
+    const persisted = loadStorage();
+
+    const state = {
+      activeTab: 'feed',
+      selectedDistrict: 'Tümü',
+      favoriteDistrict: persisted.favoriteDistrict || null,
+      ttsRate: persisted.ttsRate === 1.0 ? 1.0 : 0.75,
+      speakingId: null,
+      savedWordIds: new Set(Array.isArray(persisted.savedWordIds) ? persisted.savedWordIds : []),
+      learnedWordIds: new Set(Array.isArray(persisted.learnedWordIds) ? persisted.learnedWordIds : []),
+      expandedTrIds: new Set(),
+      vocabFilter: (Array.isArray(persisted.savedWordIds) && persisted.savedWordIds.length > 0) ? 'saved' : 'today',
+      vocabSearch: '',
+      showSampleJson: false,
+      toastTimer: null
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function showToast(message) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove('hidden');
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2200);
+    }
+
+    function speakText(text, speakKey) {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        showToast('Bu tarayıcıda sesli telaffuz desteklenmiyor.');
+        return;
+      }
+
+      if (state.speakingId === speakKey) {
+        window.speechSynthesis.cancel();
+        state.speakingId = null;
+        async function loadLiveNews() {
+      try {
+        const res = await fetch('./data/news.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = await res.json();
+        if (payload && Array.isArray(payload.items) && payload.items.length > 0) {
+          NEWS_ITEMS = payload.items;
+          ALL_VOCAB = NEWS_ITEMS.flatMap((item) =>
+            (item.vocab || []).map((v) => ({
+              ...v,
+              newsId: item.id,
+              district: item.district,
+              level: item.level
+            }))
+          );
+          const dateEl = document.getElementById('header-date-line');
+          if (dateEl && payload.updated_date_tr) {
+            dateEl.textContent = payload.updated_date_tr + ' · Başlangıç (A1–A2)';
+          }
+          renderMain();
+        }
+      } catch (err) {
+        // Offline fallback stays visible
+      }
+    }
+
+    renderMain();
+    loadLiveNews();
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = state.ttsRate;
+        const voices = window.speechSynthesis.getVoices();
+        const enVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en-us'))
+          || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+        if (enVoice) utter.voice = enVoice;
+
+        state.speakingId = speakKey;
+        renderMain();
+
+        utter.onend = () => {
+          if (state.speakingId === speakKey) {
+            state.speakingId = null;
+            renderMain();
+          }
+        };
+        utter.onerror = () => {
+          if (state.speakingId === speakKey) {
+            state.speakingId = null;
+            renderMain();
+          }
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        state.speakingId = null;
+        showToast('Sesli okuma başlatılamadı.');
+        renderMain();
+      }
+    }
+
+    function highlightBodyWithVocab(item) {
+      let html = escapeHtml(item.bodyEn);
+      const sortedVocab = [...item.vocab].sort((a, b) => b.match.length - a.match.length);
+      sortedVocab.forEach((v) => {
+        const regex = new RegExp(`\\b(${escapeRegExp(v.match)})\\b`, 'i');
+        html = html.replace(
+          regex,
+          `<button type="button" class="word-highlight" data-action="tap-inline-word" data-word-id="${v.id}" data-word-text="${escapeHtml(v.word)}" title="${escapeHtml(v.tr)}">$1</button>`
+        );
+      });
+      return html;
+    }
+
+    function getDistrictNewsCount(district) {
+      return NEWS_ITEMS.filter((n) => n.district === district).length;
+    }
+
+    function renderHeader() {
+      const rateLabel = document.getElementById('tts-rate-label');
+      const favLabel = document.getElementById('fav-district-label');
+      const filterWrap = document.getElementById('district-filter-wrap');
+      const pills = document.getElementById('district-pills');
+      const savedBadge = document.getElementById('saved-count-badge');
+
+      rateLabel.textContent = state.ttsRate === 0.75 ? '0.75x' : '1.0x';
+      favLabel.textContent = state.favoriteDistrict ? state.favoriteDistrict : 'Favori İlçe';
+
+      if (state.savedWordIds.size > 0) {
+        savedBadge.textContent = String(state.savedWordIds.size);
+        savedBadge.classList.remove('hidden');
+      } else {
+        savedBadge.classList.add('hidden');
+      }
+
+      if (state.activeTab === 'feed') {
+        filterWrap.classList.remove('hidden');
+      } else {
+        filterWrap.classList.add('hidden');
+      }
+
+      const items = ['Tümü'];
+      if (state.favoriteDistrict) {
+        items.push('Favorim');
+      }
+      DISTRICTS.forEach((d) => items.push(d));
+
+      pills.innerHTML = items.map((label) => {
+        const isSelected = state.selectedDistrict === label;
+        let displayText = label;
+        let countBadge = '';
+
+        if (label === 'Tümü') {
+          countBadge = `<span class="ml-1 text-[10px] opacity-75">${NEWS_ITEMS.length}</span>`;
+        } else if (label === 'Favorim') {
+          displayText = `★ ${state.favoriteDistrict}`;
+          const c = getDistrictNewsCount(state.favoriteDistrict);
+          countBadge = c > 0 ? `<span class="ml-1 text-[10px] opacity-75">${c}</span>` : '';
+        } else {
+          const c = getDistrictNewsCount(label);
+          if (c > 0) {
+            countBadge = `<span class="ml-1 inline-block w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-teal-500'}"></span>`;
+          }
+        }
+
+        const activeClasses = isSelected
+          ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+
+        return `
+          <button
+            type="button"
+            data-action="select-district"
+            data-district="${escapeHtml(label)}"
+            class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${activeClasses}"
+          >
+            <span>${escapeHtml(displayText)}</span>${countBadge}
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isTab = btn.getAttribute('data-tab') === state.activeTab;
+        btn.classList.toggle('text-teal-700', isTab);
+        btn.classList.toggle('bg-teal-50', isTab);
+        btn.classList.toggle('text-slate-500', !isTab);
+        btn.classList.toggle('hover:text-slate-800', !isTab);
+      });
+    }
+
+    function renderFeed() {
+      let filtered = NEWS_ITEMS;
+      let activeDistrictName = null;
+
+      if (state.selectedDistrict === 'Favorim' && state.favoriteDistrict) {
+        activeDistrictName = state.favoriteDistrict;
+        filtered = NEWS_ITEMS.filter((n) => n.district === state.favoriteDistrict);
+      } else if (state.selectedDistrict !== 'Tümü') {
+        activeDistrictName = state.selectedDistrict;
+        filtered = NEWS_ITEMS.filter((n) => n.district === state.selectedDistrict);
+      }
+
+      const tipBanner = `
+        <div class="rounded-2xl bg-gradient-to-r from-teal-700 to-sky-800 text-white p-3.5 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold tracking-wide uppercase text-teal-200">Günün Özeti · Balıkesir</p>
+            <p class="text-xs text-white/95 mt-0.5 leading-relaxed">
+              Sarı kelimelere dokunarak telaffuzu dinle, beğendiklerini <strong>Kelimelerim</strong> listene kaydet.
+            </p>
+          </div>
+          <div class="shrink-0 text-right">
+            <div class="text-lg font-extrabold leading-none">${ALL_VOCAB.length}</div>
+            <div class="text-[10px] text-teal-100 mt-0.5">yeni kelime</div>
+          </div>
+        </div>
+      `;
+
+      if (filtered.length === 0) {
+        return `
+          ${tipBanner}
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-3">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-500 mx-auto flex items-center justify-center">
+              <i data-lucide="map-pin" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">${escapeHtml(activeDistrictName)} için bugün yeni haber yok</h2>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                Günlük otomasyon her sabah 07.00'de 20 ilçeyi tarar. Bu arada diğer Balıkesir ilçelerinin İngilizce haberlerini okuyabilirsin.
+              </p>
+            </div>
+            <button
+              type="button"
+              data-action="select-district"
+              data-district="Tümü"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition"
+            >
+              <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+              Tüm Balıkesir Haberlerini Gör
+            </button>
+          </div>
+        `;
+      }
+
+      const cardsHtml = filtered.map((item) => {
+        const isSpeakingNews = state.speakingId === `news-${item.id}`;
+        const isTrOpen = state.expandedTrIds.has(item.id);
+        const levelColor = item.level === 'A1'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-sky-50 text-sky-700 border-sky-200';
+
+        const vocabCards = item.vocab.map((v) => {
+          const isSaved = state.savedWordIds.has(v.id);
+          const isSpeakingWord = state.speakingId === `word-${v.id}`;
+          return `
+            <div
+              id="vocab-card-${v.id}"
+              class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 flex items-center justify-between gap-2 transition"
+            >
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-900">${escapeHtml(v.word)}</span>
+                  <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(v.pos)}</span>
+                </div>
+                <p class="text-xs text-teal-800 font-medium mt-0.5 truncate">${escapeHtml(v.tr)}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  data-action="speak-word"
+                  data-word-id="${v.id}"
+                  data-word-text="${escapeHtml(v.word)}"
+                  class="w-7 h-7 rounded-lg flex items-center justify-center border transition ${isSpeakingWord ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-teal-50 hover:text-teal-700'}"
+                  title="Telaffuzu dinle"
+                >
+                  <i data-lucide="${isSpeakingWord ? 'square' : 'volume-2'}" class="w-3.5 h-3.5"></i>
+                </button>
+                <button
+                  type="button"
+                  data-action="toggle-save-word"
+                  data-word-id="${v.id}"
+                  class="w-7 h-7 rounded-lg flex items-center justify-center border transition ${isSaved ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-white text-slate-500 border-slate-200 hover:bg-amber-50 hover:text-amber-700'}"
+                  title="${isSaved ? 'Kayıtlı kelimelerden çıkar' : 'Kelimelerime kaydet'}"
+                >
+                  <i data-lucide="${isSaved ? 'bookmark-check' : 'bookmark'}" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="p-4 space-y-3">
+              <!-- Meta Row -->
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900 text-white">
+                    <i data-lucide="map-pin" class="w-3 h-3 text-teal-300"></i>
+                    ${escapeHtml(item.district)}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${levelColor}">${escapeHtml(item.level)}</span>
+                  <span class="text-[11px] font-medium text-slate-500">${escapeHtml(item.category)}</span>
+                </div>
+                <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(item.date)}</span>
+              </div>
+
+              <!-- Headline & TTS -->
+              <div class="flex items-start justify-between gap-2.5">
+                <h2 class="text-[15px] font-extrabold text-slate-900 leading-snug">${escapeHtml(item.titleEn)}</h2>
+                <button
+                  type="button"
+                  data-action="speak-news"
+                  data-news-id="${item.id}"
+                  class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${isSpeakingNews ? 'bg-teal-600 text-white border-teal-600' : 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'}"
+                >
+                  <i data-lucide="${isSpeakingNews ? 'square' : 'volume-2'}" class="w-3.5 h-3.5"></i>
+                  <span>${isSpeakingNews ? 'Durdur' : 'Dinle'}</span>
+                </button>
+              </div>
+
+              <!-- English Text with Tappable Words -->
+              <p class="text-[14px] leading-relaxed text-slate-700">
+                ${highlightBodyWithVocab(item)}
+              </p>
+
+              <!-- Turkish Summary Toggle -->
+              <div>
+                <button
+                  type="button"
+                  data-action="toggle-tr"
+                  data-news-id="${item.id}"
+                  class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 transition"
+                >
+                  <i data-lucide="${isTrOpen ? 'chevron-up' : 'languages'}" class="w-3.5 h-3.5"></i>
+                  <span>${isTrOpen ? 'Türkçe özetini gizle' : 'Türkçe özetini göster'}</span>
+                </button>
+                ${isTrOpen ? `
+                  <div class="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+                    ${escapeHtml(item.summaryTr)}
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Vocabulary Section Below News -->
+              <div class="pt-3 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Yeni Kelimeler (TR)</span>
+                  <span class="text-[11px] text-slate-400">Sesli dinle · Kaydet</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${vocabCards}
+                </div>
+              </div>
+
+              <!-- Source Attribution -->
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <span>${item.scopeLabel ? escapeHtml(item.scopeLabel) : 'Yerel Haber Özeti'}</span>
+                <a
+                  href="${escapeHtml(item.sourceUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-slate-500 hover:text-teal-700 font-medium"
+                >
+                  <span>Kaynak: ${escapeHtml(item.sourceName)}</span>
+                  <i data-lucide="external-link" class="w-3 h-3"></i>
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      return tipBanner + cardsHtml;
+    }
+
+    function renderVocab() {
+      const baseList = state.vocabFilter === 'saved'
+        ? ALL_VOCAB.filter((v) => state.savedWordIds.has(v.id))
+        : ALL_VOCAB;
+
+      const q = state.vocabSearch.trim().toLowerCase();
+      const filtered = q
+        ? baseList.filter((v) =>
+            v.word.toLowerCase().includes(q) ||
+            v.tr.toLowerCase().includes(q) ||
+            v.district.toLowerCase().includes(q)
+          )
+        : baseList;
+
+      const totalCount = ALL_VOCAB.length;
+      const learnedCount = state.learnedWordIds.size;
+      const pct = totalCount > 0 ? Math.round((learnedCount / totalCount) * 100) : 0;
+
+      const listHtml = filtered.length === 0
+        ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2.5">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center">
+              <i data-lucide="bookmark" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-900">
+              ${state.vocabFilter === 'saved' ? 'Henüz kaydettiğin kelime yok' : 'Aramana uygun kelime bulunamadı'}
+            </p>
+            <p class="text-xs text-slate-500">
+              ${state.vocabFilter === 'saved'
+                ? 'Haber kartlarının altındaki yer imi simgesine dokunarak kelimeleri buraya toplayabilirsin.'
+                : 'Farklı bir İngilizce veya Türkçe kelime yazarak tekrar dene.'}
+            </p>
+            ${state.vocabFilter === 'saved' ? `
+              <button
+                type="button"
+                data-action="set-vocab-filter"
+                data-filter="today"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition"
+              >
+                Bugünün Tüm Kelimelerini Gör
+              </button>
+            ` : ''}
+          </div>
+        `
+        : filtered.map((v) => {
+            const isSaved = state.savedWordIds.has(v.id);
+            const isLearned = state.learnedWordIds.has(v.id);
+            const isSpeaking = state.speakingId === `vocab-${v.id}`;
+            return `
+              <div class="bg-white rounded-2xl border ${isLearned ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'} p-3.5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-extrabold text-slate-900">${escapeHtml(v.word)}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">${escapeHtml(v.pos)}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 font-semibold">${escapeHtml(v.district)}</span>
+                  </div>
+                  <p class="text-xs font-semibold text-teal-800 mt-1">${escapeHtml(v.tr)}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-action="speak-vocab-tab"
+                    data-word-id="${v.id}"
+                    data-word-text="${escapeHtml(v.word)}"
+                    class="w-8 h-8 rounded-xl flex items-center justify-center border transition ${isSpeaking ? 'bg-teal-600 text-white border-teal-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-teal-50 hover:text-teal-700'}"
+                    title="Dinle"
+                  >
+                    <i data-lucide="${isSpeaking ? 'square' : 'volume-2'}" class="w-4 h-4"></i>
+                  </button>
+                  <button
+                    type="button"
+                    data-action="toggle-learned-word"
+                    data-word-id="${v.id}"
+                    class="w-8 h-8 rounded-xl flex items-center justify-center border transition ${isLearned ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'}"
+                    title="${isLearned ? 'Öğrenildi işaretini kaldır' : 'Öğrendim olarak işaretle'}"
+                  >
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                  </button>
+                  <button
+                    type="button"
+                    data-action="toggle-save-word"
+                    data-word-id="${v.id}"
+                    class="w-8 h-8 rounded-xl flex items-center justify-center border transition ${isSaved ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-amber-50 hover:text-amber-700'}"
+                    title="${isSaved ? 'Kayıttan çıkar' : 'Kaydet'}"
+                  >
+                    <i data-lucide="${isSaved ? 'bookmark-check' : 'bookmark'}" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <!-- Progress Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Kelime İlerlemen</h2>
+              <p class="text-xs text-slate-500">Bugünkü haberlerdeki kelimeleri tekrar et</p>
+            </div>
+            <span class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">${learnedCount} / ${totalCount}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+          </div>
+        </div>
+
+        <!-- Filter Tabs & Search -->
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-xl">
+            <button
+              type="button"
+              data-action="set-vocab-filter"
+              data-filter="saved"
+              class="py-2 rounded-lg text-xs font-bold transition ${state.vocabFilter === 'saved' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}"
+            >
+              Kaydettiklerim (${state.savedWordIds.size})
+            </button>
+            <button
+              type="button"
+              data-action="set-vocab-filter"
+              data-filter="today"
+              class="py-2 rounded-lg text-xs font-bold transition ${state.vocabFilter === 'today' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}"
+            >
+              Bugünün Kelimeleri (${totalCount})
+            </button>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="vocab-search-input"
+              type="text"
+              value="${escapeHtml(state.vocabSearch)}"
+              placeholder="Kelime, Türkçe anlam veya ilçe ara..."
+              class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-2.5">${listHtml}</div>
+      `;
+    }
+
+    function renderArchitecture() {
+      const sampleJson = JSON.stringify({
+        date: '2026-12-03',
+        district: 'Ayvalık',
+        level: 'A2',
+        title_en: 'Ayvalık Council Holds Final Meeting of the Year',
+        body_en: 'Ayvalık held its last council meeting of the year today...',
+        vocab: [
+          { word: 'meeting', pos: 'noun', tr: 'toplantı' },
+          { word: 'mayor', pos: 'noun', tr: 'belediye başkanı' }
+        ],
+        source_url: 'https://balikesirbirlikgazetesi.com/...'
+      }, null, 2);
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Önerilen Gerçek Uygulama Mimarisi</h2>
+              <p class="text-xs text-slate-500">En pratik, düşük maliyetli ve ölçeklenebilir kurulum</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs font-bold text-slate-900">1. Mobil Uygulama: React Native (Expo)</p>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Tek TypeScript kod tabanıyla hem iOS hem Android çıktısı verir. Sesli telaffuz için yerleşik <code class="px-1 py-0.5 bg-slate-200/70 rounded text-[11px]">expo-speech</code> paketi sıfır maliyetle çalışır.
+              </p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs font-bold text-slate-900">2. Veritabanı & Zamanlayıcı: Supabase</p>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Ücretsiz başlangıç katmanında PostgreSQL + <code class="px-1 py-0.5 bg-slate-200/70 rounded text-[11px]">pg_cron</code> ile her sabah 07.00'de Edge Function tetiklenir; sunucu bakımı gerektirmez.
+              </p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs font-bold text-slate-900">3. Günlük Haber Uyarlama: Gemini API</p>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Balıkesir yerel RSS akışlarından çekilen haberleri CEFR A1–A2 seviyesinde 3–4 cümlelik İngilizce özete ve Türkçe kelime JSON listesine dönüştürür.
+              </p>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <button
+              type="button"
+              data-action="toggle-sample-json"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900"
+            >
+              <i data-lucide="${state.showSampleJson ? 'chevron-up' : 'code-2'}" class="w-3.5 h-3.5"></i>
+              <span>${state.showSampleJson ? 'Örnek API JSON çıktısını gizle' : 'Örnek günlük API JSON çıktısını gör'}</span>
+            </button>
+            ${state.showSampleJson ? `
+              <pre class="mt-2 p-3 rounded-xl bg-slate-900 text-teal-200 text-[11px] overflow-x-auto leading-relaxed">${escapeHtml(sampleJson)}</pre>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFavoriteModal() {
+      const grid = document.getElementById('favorite-modal-grid');
+      if (!grid) return;
+      grid.innerHTML = DISTRICTS.map((d) => {
+        const isFav = state.favoriteDistrict === d;
+        const count = getDistrictNewsCount(d);
+        return `
+          <button
+            type="button"
+            data-action="set-favorite"
+            data-district="${escapeHtml(d)}"
+            class="flex items-center justify-between px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition ${isFav ? 'bg-amber-50 border-amber-400 text-amber-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}"
+          >
+            <span class="truncate">${escapeHtml(d)}</span>
+            <span class="flex items-center gap-1 shrink-0">
+              ${count > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-700">${count}</span>` : ''}
+              ${isFav ? '<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-500"></i>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderMain() {
+      renderHeader();
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'feed') {
+        main.innerHTML = renderFeed();
+      } else if (state.activeTab === 'vocab') {
+        main.innerHTML = renderVocab();
+        const searchEl = document.getElementById('vocab-search-input');
+        if (searchEl) {
+          searchEl.addEventListener('input', (e) => {
+            state.vocabSearch = e.target.value;
+            renderMain();
+            const refreshed = document.getElementById('vocab-search-input');
+            if (refreshed) {
+              refreshed.focus();
+              refreshed.setSelectionRange(refreshed.value.length, refreshed.value.length);
+            }
+          });
+        }
+      } else {
+        main.innerHTML = renderArchitecture();
+      }
+      renderFavoriteModal();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+
+      const action = btn.getAttribute('data-action');
+
+      if (action === 'switch-tab') {
+        state.activeTab = btn.getAttribute('data-tab');
+        renderMain();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (action === 'select-district') {
+        state.selectedDistrict = btn.getAttribute('data-district');
+        renderMain();
+      } else if (action === 'toggle-tts-rate') {
+        state.ttsRate = state.ttsRate === 0.75 ? 1.0 : 0.75;
+        saveStorage();
+        showToast(state.ttsRate === 0.75 ? 'Okuma hızı: 0.75x (Yavaş / Başlangıç)' : 'Okuma hızı: 1.0x (Normal)');
+        renderHeader();
+      } else if (action === 'open-favorite-modal') {
+        document.getElementById('favorite-modal').classList.remove('hidden');
+        renderFavoriteModal();
+        if (window.lucide) window.lucide.createIcons();
+      } else if (action === 'close-favorite-modal') {
+        document.getElementById('favorite-modal').classList.add('hidden');
+      } else if (action === 'set-favorite') {
+        const d = btn.getAttribute('data-district');
+        state.favoriteDistrict = d;
+        state.selectedDistrict = 'Favorim';
+        saveStorage();
+        document.getElementById('favorite-modal').classList.add('hidden');
+        showToast(`${d} favori ilçen olarak kaydedildi.`);
+        renderMain();
+      } else if (action === 'clear-favorite') {
+        state.favoriteDistrict = null;
+        if (state.selectedDistrict === 'Favorim') state.selectedDistrict = 'Tümü';
+        saveStorage();
+        document.getElementById('favorite-modal').classList.add('hidden');
+        showToast('Favori ilçe kaldırıldı.');
+        renderMain();
+      } else if (action === 'speak-news') {
+        const newsId = btn.getAttribute('data-news-id');
+        const item = NEWS_ITEMS.find((n) => n.id === newsId);
+        if (item) speakText(`${item.titleEn}. ${item.bodyEn}`, `news-${item.id}`);
+      } else if (action === 'speak-word') {
+        const wordId = btn.getAttribute('data-word-id');
+        const wordText = btn.getAttribute('data-word-text');
+        speakText(wordText, `word-${wordId}`);
+      } else if (action === 'speak-vocab-tab') {
+        const wordId = btn.getAttribute('data-word-id');
+        const wordText = btn.getAttribute('data-word-text');
+        speakText(wordText, `vocab-${wordId}`);
+      } else if (action === 'tap-inline-word') {
+        const wordId = btn.getAttribute('data-word-id');
+        const wordText = btn.getAttribute('data-word-text');
+        speakText(wordText, `word-${wordId}`);
+        const card = document.getElementById(`vocab-card-${wordId}`);
+        if (card) {
+          card.classList.remove('vocab-flash');
+          void card.offsetWidth;
+          card.classList.add('vocab-flash');
+        }
+      } else if (action === 'toggle-save-word') {
+        const wordId = btn.getAttribute('data-word-id');
+        if (state.savedWordIds.has(wordId)) {
+          state.savedWordIds.delete(wordId);
+          showToast('Kelime kayıtlılardan çıkarıldı.');
+        } else {
+          state.savedWordIds.add(wordId);
+          showToast('Kelime "Kelimelerim" listesine kaydedildi.');
+        }
+        saveStorage();
+        renderMain();
+      } else if (action === 'toggle-learned-word') {
+        const wordId = btn.getAttribute('data-word-id');
+        if (state.learnedWordIds.has(wordId)) {
+          state.learnedWordIds.delete(wordId);
+        } else {
+          state.learnedWordIds.add(wordId);
+        }
+        saveStorage();
+        renderMain();
+      } else if (action === 'toggle-tr') {
+        const newsId = btn.getAttribute('data-news-id');
+        if (state.expandedTrIds.has(newsId)) {
+          state.expandedTrIds.delete(newsId);
+        } else {
+          state.expandedTrIds.add(newsId);
+        }
+        renderMain();
+      } else if (action === 'set-vocab-filter') {
+        state.vocabFilter = btn.getAttribute('data-filter');
+        renderMain();
+      } else if (action === 'toggle-sample-json') {
+        state.showSampleJson = !state.showSampleJson;
+        renderMain();
+      }
+    });
+
+    // Close modal on backdrop click
+    document.getElementById('favorite-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'favorite-modal') {
+        e.target.classList.add('hidden');
+      }
+    });
+
+    renderMain();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
