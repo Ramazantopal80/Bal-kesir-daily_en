@@ -1,0 +1,27 @@
+name: Balikesir Daily EN - Gunluk Haber
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/update_news.mjs
+      - run: |
+          git config user.name "Balikesir Daily Bot"
+          git config user.email "bot@balikesirdaily.local"
+          git add data/news.json
+          git diff --staged --quiet || git commit -m "Gunluk Balikesir haberleri"
+          git push
